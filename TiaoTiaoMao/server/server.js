@@ -364,6 +364,117 @@ app.get('/api/health', (req, res) => {
     });
 });
 
+// 12. 用户注册
+app.post('/api/users/register', (req, res) => {
+    const { username, password, email, phone } = req.body;
+    
+    if (!username || !password) {
+        return res.status(400).json({ error: '用户名和密码不能为空' });
+    }
+    
+    // 检查用户名是否已存在
+    db.get('SELECT id FROM users WHERE username = ?', [username], (err, row) => {
+        if (err) {
+            return res.status(500).json({ error: err.message });
+        }
+        
+        if (row) {
+            return res.status(409).json({ error: '用户名已存在' });
+        }
+        
+        // 生成密码哈希（实际项目中应使用bcrypt）
+        const passwordHash = Buffer.from(password).toString('base64'); // 简化版，实际应使用bcrypt
+        
+        // 插入用户
+        const sql = `INSERT INTO users (username, password_hash, email, phone) VALUES (?, ?, ?, ?)`;
+        db.run(sql, [username, passwordHash, email || null, phone || null], function(err) {
+            if (err) {
+                return res.status(500).json({ error: err.message });
+            }
+            
+            // 生成JWT token（简化版，实际应使用jsonwebtoken）
+            const token = Buffer.from(JSON.stringify({ userId: this.lastID, username })).toString('base64');
+            
+            res.status(201).json({
+                success: true,
+                message: '注册成功',
+                data: {
+                    userId: this.lastID,
+                    username,
+                    token
+                }
+            });
+        });
+    });
+});
+
+// 13. 用户登录
+app.post('/api/users/login', (req, res) => {
+    const { username, password } = req.body;
+    
+    if (!username || !password) {
+        return res.status(400).json({ error: '用户名和密码不能为空' });
+    }
+    
+    // 查找用户
+    db.get('SELECT * FROM users WHERE username = ?', [username], (err, user) => {
+        if (err) {
+            return res.status(500).json({ error: err.message });
+        }
+        
+        if (!user) {
+            return res.status(401).json({ error: '用户名或密码错误' });
+        }
+        
+        // 验证密码（简化版）
+        const passwordHash = Buffer.from(password).toString('base64');
+        if (passwordHash !== user.password_hash) {
+            return res.status(401).json({ error: '用户名或密码错误' });
+        }
+        
+        // 生成JWT token（简化版）
+        const token = Buffer.from(JSON.stringify({ userId: user.id, username: user.username })).toString('base64');
+        
+        res.json({
+            success: true,
+            message: '登录成功',
+            data: {
+                userId: user.id,
+                username: user.username,
+                token
+            }
+        });
+    });
+});
+
+// 14. 获取用户信息（需要认证）
+app.get('/api/users/profile', (req, res) => {
+    // 简化版：从请求头获取token（实际项目中应验证JWT）
+    const authHeader = req.headers['authorization'];
+    if (!authHeader) {
+        return res.status(401).json({ error: '未提供认证token' });
+    }
+    
+    try {
+        const token = authHeader.replace('Bearer ', '');
+        const decoded = JSON.parse(Buffer.from(token, 'base64').toString());
+        
+        db.get('SELECT id, username, email, phone, created_at FROM users WHERE id = ?', [decoded.userId], (err, user) => {
+            if (err) {
+                return res.status(500).json({ error: err.message });
+            }
+            
+            if (!user) {
+                return res.status(404).json({ error: '用户不存在' });
+            }
+            
+            res.json({ success: true, data: user });
+        });
+    } catch (error) {
+        res.status(401).json({ error: '无效的token' });
+    }
+});
+
 // 错误处理中间件
 app.use((err, req, res, next) => {
     console.error('服务器错误:', err.stack);
@@ -391,6 +502,9 @@ app.listen(PORT, '0.0.0.0', () => {
     console.log('   GET  /api/brands - 获取品牌列表');
     console.log('   GET  /api/categories/stats - 分类统计');
     console.log('   POST /api/feedback - 用户反馈');
+    console.log('   POST /api/users/register - 用户注册');
+    console.log('   POST /api/users/login - 用户登录');
+    console.log('   GET /api/users/profile - 获取用户信息');
     console.log('\n✨ PWA前端已启用，可直接访问以上地址\n');
 });
 
