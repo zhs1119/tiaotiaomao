@@ -25,10 +25,10 @@ const db = new sqlite3.Database('./tiaotiaomao.db', (err) => {
     }
 });
 
-// 创建数据库表并插入初始数据
+// 创建数据库表
 function initDatabase() {
     db.serialize(() => {
-        // 创建产品表
+        // 创建产品表（如果已存在则跳过）
         db.run(`CREATE TABLE IF NOT EXISTS products (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
@@ -49,11 +49,26 @@ function initDatabase() {
                 console.error('创建产品表失败:', err.message);
             } else {
                 console.log('✅ 产品表已就绪');
-                // 注意：不在这里插入示例数据，因为我们已经有135条数据
             }
         });
 
-        // 创建用户咨询记录表
+        // 创建用户表
+        db.run(`CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT UNIQUE NOT NULL,
+            password_hash TEXT NOT NULL,
+            email TEXT,
+            phone TEXT,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        )`, (err) => {
+            if (err) {
+                console.error('创建用户表失败:', err.message);
+            } else {
+                console.log('✅ 用户表已就绪');
+            }
+        });
+
+        // 创建咨询记录表
         db.run(`CREATE TABLE IF NOT EXISTS consultations (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             user_id TEXT,
@@ -118,7 +133,7 @@ app.get('/api/products', (req, res) => {
     });
 });
 
-// 2. 搜索产品（必须放在 /:id 之前）
+// 2. 搜索产品
 app.get('/api/search', (req, res) => {
     const { q } = req.query;
     
@@ -138,9 +153,9 @@ app.get('/api/search', (req, res) => {
     });
 });
 
-// 3. 获取热门产品（按销量排序，必须放在 /:id 之前）
+// 3. 获取热门产品
 app.get('/api/products/hot', (req, res) => {
-    const sql = 'SELECT * FROM products ORDER BY sales DESC LIMIT 6';
+    const sql = 'SELECT * FROM products ORDER BY match_score DESC LIMIT 6';
     
     db.all(sql, [], (err, rows) => {
         if (err) {
@@ -151,7 +166,7 @@ app.get('/api/products/hot', (req, res) => {
     });
 });
 
-// 4. 获取高评分产品（必须放在 /:id 之前）
+// 4. 获取高评分产品
 app.get('/api/products/top-rated', (req, res) => {
     const sql = 'SELECT * FROM products WHERE rating >= 4.7 ORDER BY rating DESC LIMIT 6';
     
@@ -164,7 +179,7 @@ app.get('/api/products/top-rated', (req, res) => {
     });
 });
 
-// 5. 价格区间统计（必须放在 /:id 之前）
+// 5. 价格区间统计
 app.get('/api/products/price-range', (req, res) => {
     const sql = `
         SELECT 
@@ -189,7 +204,7 @@ app.get('/api/products/price-range', (req, res) => {
     });
 });
 
-// 6. 获取单个产品详情【注意：此端点必须放在所有 /api/products/xxx 之后】
+// 6. 获取单个产品详情
 app.get('/api/products/:id', (req, res) => {
     const sql = 'SELECT * FROM products WHERE id = ?';
     db.get(sql, [req.params.id], (err, row) => {
@@ -203,20 +218,10 @@ app.get('/api/products/:id', (req, res) => {
     });
 });
 
-// 7. AI推荐API（核心功能）
+// 7. AI推荐API
 app.post('/api/ai/recommend', (req, res) => {
     const { question, budget, category, features } = req.body;
     
-    // 记录咨询
-    db.run('INSERT INTO consultations (question, answer) VALUES (?, ?)', 
-        [question, null], 
-        function(err) {
-            if (err) {
-                console.error('记录咨询失败:', err.message);
-            }
-        }
-    );
-
     // 构建查询条件
     let sql = 'SELECT * FROM products WHERE 1=1';
     const params = [];
@@ -264,9 +269,6 @@ app.post('/api/ai/recommend', (req, res) => {
                 recommendations.map(r => `【第${r.rank}推荐】${r.product.name}\n${r.ai_comment}`).join('\n\n')
             }`;
 
-            // 更新咨询记录
-            db.run('UPDATE consultations SET answer = ? WHERE question = ?', [answer, question]);
-
             res.json({
                 success: true,
                 data: {
@@ -282,7 +284,7 @@ app.post('/api/ai/recommend', (req, res) => {
 
 // 8. 产品对比
 app.post('/api/products/compare', (req, res) => {
-    const { ids } = req.body; // [1, 2, 3]
+    const { ids } = req.body;
     
     if (!ids || !Array.isArray(ids) || ids.length < 2) {
         return res.status(400).json({ error: '请提供至少2个产品ID进行对比' });
@@ -297,7 +299,6 @@ app.post('/api/products/compare', (req, res) => {
         } else if (rows.length < 2) {
             res.status(404).json({ error: '找不到足够的产品进行对比' });
         } else {
-            // 生成对比分析
             const analysis = {
                 products: rows,
                 comparison: {
@@ -364,7 +365,7 @@ app.get('/api/health', (req, res) => {
     });
 });
 
-// 12. 用户注册
+// 13. 用户注册
 app.post('/api/users/register', (req, res) => {
     const { username, password, email, phone } = req.body;
     
@@ -372,8 +373,8 @@ app.post('/api/users/register', (req, res) => {
         return res.status(400).json({ error: '用户名和密码不能为空' });
     }
     
-    // 检查用户名是否已存在
-    db.get('SELECT id FROM users WHERE username = ?', [username], (err, row) => {
+    // 检查用户是否已存在
+    db.get('SELECT * FROM users WHERE username = ?', [username], (err, row) => {
         if (err) {
             return res.status(500).json({ error: err.message });
         }
@@ -382,8 +383,8 @@ app.post('/api/users/register', (req, res) => {
             return res.status(409).json({ error: '用户名已存在' });
         }
         
-        // 生成密码哈希（实际项目中应使用bcrypt）
-        const passwordHash = Buffer.from(password).toString('base64'); // 简化版，实际应使用bcrypt
+        // 生成密码哈希（简化版，实际应使用bcrypt）
+        const passwordHash = Buffer.from(password).toString('base64');
         
         // 插入用户
         const sql = `INSERT INTO users (username, password_hash, email, phone) VALUES (?, ?, ?, ?)`;
@@ -392,7 +393,7 @@ app.post('/api/users/register', (req, res) => {
                 return res.status(500).json({ error: err.message });
             }
             
-            // 生成JWT token（简化版，实际应使用jsonwebtoken）
+            // 生成JWT token（简化版）
             const token = Buffer.from(JSON.stringify({ userId: this.lastID, username })).toString('base64');
             
             res.status(201).json({
@@ -408,7 +409,7 @@ app.post('/api/users/register', (req, res) => {
     });
 });
 
-// 13. 用户登录
+// 14. 用户登录（修复版）
 app.post('/api/users/login', (req, res) => {
     const { username, password } = req.body;
     
@@ -447,120 +448,9 @@ app.post('/api/users/login', (req, res) => {
     });
 });
 
-// 14. 获取用户信息（需要认证）
+// 15. 获取用户信息（修复版）
 app.get('/api/users/profile', (req, res) => {
-    // 简化版：从请求头获取token（实际项目中应验证JWT）
-    const authHeader = req.headers['authorization'];
-    if (!authHeader) {
-        return res.status(401).json({ error: '未提供认证token' });
-    }
-    
-    try {
-        const token = authHeader.replace('Bearer ', '');
-        const decoded = JSON.parse(Buffer.from(token, 'base64').toString());
-        
-        db.get('SELECT id, username, email, phone, created_at FROM users WHERE id = ?', [decoded.userId], (err, user) => {
-            if (err) {
-                return res.status(500).json({ error: err.message });
-            }
-            
-            if (!user) {
-                return res.status(404).json({ error: '用户不存在' });
-            }
-            
-            res.json({ success: true, data: user });
-        });
-    } catch (error) {
-        res.status(401).json({ error: '无效的token' });
-    }
-});
-
-// 12. 用户注册
-app.post('/api/users/register', (req, res) => {
-    const { username, password, email, phone } = req.body;
-    
-    if (!username || !password) {
-        return res.status(400).json({ error: '用户名和密码不能为空' });
-    }
-    
-    // 检查用户名是否已存在
-    db.get('SELECT id FROM users WHERE username = ?', [username], (err, row) => {
-        if (err) {
-            return res.status(500).json({ error: err.message });
-        }
-        
-        if (row) {
-            return res.status(409).json({ error: '用户名已存在' });
-        }
-        
-        // 生成密码哈希（实际项目中应使用bcrypt）
-        const passwordHash = Buffer.from(password).toString('base64'); // 简化版，实际应使用bcrypt
-        
-        // 插入用户
-        const sql = `INSERT INTO users (username, password_hash, email, phone) VALUES (?, ?, ?, ?)`;
-        db.run(sql, [username, passwordHash, email || null, phone || null], function(err) {
-            if (err) {
-                return res.status(500).json({ error: err.message });
-            }
-            
-            // 生成JWT token（简化版，实际应使用jsonwebtoken）
-            const token = Buffer.from(JSON.stringify({ userId: this.lastID, username })).toString('base64');
-            
-            res.status(201).json({
-                success: true,
-                message: '注册成功',
-                data: {
-                    userId: this.lastID,
-                    username,
-                    token
-                }
-            });
-        });
-    });
-});
-
-// 13. 用户登录
-app.post('/api/users/login', (req, res) => {
-    const { username, password } = req.body;
-    
-    if (!username || !password) {
-        return res.status(400).json({ error: '用户名和密码不能为空' });
-    }
-    
-    // 查找用户
-    db.get('SELECT * FROM users WHERE username = ?', [username], (err, user) => {
-        if (err) {
-            return res.status(500).json({ error: err.message });
-        }
-        
-        if (!user) {
-            return res.status(401).json({ error: '用户名或密码错误' });
-        }
-        
-        // 验证密码（简化版）
-        const passwordHash = Buffer.from(password).toString('base64');
-        if (passwordHash !== user.password_hash) {
-            return res.status(401).json({ error: '用户名或密码错误' });
-        }
-        
-        // 生成JWT token（简化版）
-        const token = Buffer.from(JSON.stringify({ userId: user.id, username: user.username })).toString('base64');
-        
-        res.json({
-            success: true,
-            message: '登录成功',
-            data: {
-                userId: user.id,
-                username: user.username,
-                token
-            }
-        });
-    });
-});
-
-// 14. 获取用户信息（需要认证）
-app.get('/api/users/profile', (req, res) => {
-    // 简化版：从请求头获取token（实际项目中应验证JWT）
+    // 从请求头获取token
     const authHeader = req.headers['authorization'];
     if (!authHeader) {
         return res.status(401).json({ error: '未提供认证token' });
@@ -603,7 +493,7 @@ app.listen(PORT, '0.0.0.0', () => {
     console.log('📋 可用API端点:');
     console.log('   GET  /api/health - 健康检查');
     console.log('   GET  /api/products - 获取产品列表');
-    console.log('   GET  /api/products/hot - 热门产品（按销量）');
+    console.log('   GET  /api/products/hot - 热门产品');
     console.log('   GET  /api/products/top-rated - 高评分产品');
     console.log('   GET  /api/products/price-range - 价格区间统计');
     console.log('   GET  /api/products/:id - 获取产品详情');
@@ -615,7 +505,7 @@ app.listen(PORT, '0.0.0.0', () => {
     console.log('   POST /api/feedback - 用户反馈');
     console.log('   POST /api/users/register - 用户注册');
     console.log('   POST /api/users/login - 用户登录');
-    console.log('   GET /api/users/profile - 获取用户信息');
+    console.log('   GET  /api/users/profile - 获取用户信息');
     console.log('\n✨ PWA前端已启用，可直接访问以上地址\n');
 });
 
