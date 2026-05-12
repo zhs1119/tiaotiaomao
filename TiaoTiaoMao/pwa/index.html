@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>挑挑猫 · 懂家电更懂你</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1a237e">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+:root{--p:#1a237e;--pl:#283593;--pm:#3949ab;--pa:#5c6bc0;--a:#ff7043;--al:#ff8a65;--g:#ffd54f;--gl:#ffecb3;--bg:#f5f7fa;--c:#fff;--t:#1a1a2e;--ts:#6b7280;--b:#e5e7eb;--s:#10b981;}
+body{font-family:-apple-system,'PingFang SC','Helvetica Neue','Microsoft YaHei',sans-serif;background:var(--bg);color:var(--t);overflow:hidden;height:100vh;width:100vw;}
+.app{height:100vh;width:100vw;overflow:hidden;position:relative;}
+
+/* Screens */
+.screen{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;flex-direction:column;transition:transform .35s cubic-bezier(.4,0,.2,1),opacity .3s;will-change:transform,opacity;}
+.screen.hidden{transform:translateX(30px);opacity:0;pointer-events:none;}
+.screen.active{transform:translateX(0);opacity:1;pointer-events:auto;}
+
+/* Header */
+.hdr{background:linear-gradient(135deg,var(--p),var(--pm));color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:50;}
+.hdr-title{font-size:15px;font-weight:600;}
+.hdr-sub{font-size:11px;opacity:.7;}
+.hdr-back{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff;}
+.hdr-space{flex:1;}
+
+/* Status bar sim */
+.sbar{height:44px;background:linear-gradient(135deg,var(--p),var(--pm));display:flex;align-items:flex-end;justify-content:space-between;padding:0 20px 6px;color:#fff;font-size:12px;font-weight:600;}
+.notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:150px;height:34px;background:var(--p);border-radius:0 0 20px 20px;z-index:60;}
+
+/* Hero */
+.hero{background:linear-gradient(135deg,var(--p) 0%,var(--pm) 60%,var(--pa) 100%);padding:28px 20px 24px;color:#fff;position:relative;overflow:hidden;border-radius:0 0 24px 24px;}
+.hero::after{content:'';position:absolute;right:10px;bottom:0;font-size:80px;opacity:.12;}.hero h2{font-size:22px;font-weight:800;line-height:1.3;}
+.hero p{font-size:13px;opacity:.85;margin-top:8px;line-height:1.5;}
+
+/* Search */
+.swrap{margin:-18px 16px 0;position:relative;z-index:5;}.sbox{width:100%;padding:14px 20px 14px 48px;border:none;border-radius:25px;font-size:14px;background:var(--c);box-shadow:0 4px 20px rgba(26,35,126,.12);outline:none;color:var(--t);}.sicon{position:absolute;left:18px;top:50%;transform:translateY(-50%);font-size:18px;opacity:.4;}
+
+/* AI Entry */
+.aientry{margin:16px;padding:14px;background:linear-gradient(135deg,#fff8e1,#fffde7);border-radius:16px;border:1.5px solid #ffe082;display:flex;align-items:center;gap:12px;}
+.aiavatar{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--p),var(--pm));display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;box-shadow:0 4px 12px rgba(26,35,126,.25);}
+.aientry h4{font-size:14px;font-weight:700;color:var(--p);}
+.aientry p{font-size:12px;color:var(--ts);margin-top:2px;}
+
+/* Category Grid */
+.cgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:0 16px;margin-top:12px;}
+.citem{display:flex;flex-direction:column;align-items:center;gap:6px;}.ci{width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 4px 12px rgba(0,0,0,.06);}.cl{font-size:11px;color:var(--t);font-weight:500;}
+
+/* Section title */
+.st{font-size:17px;font-weight:700;padding:16px 16px 10px;display:flex;justify-content:space-between;}.st span{font-size:13px;color:var(--p);font-weight:500;}
+
+/* H-card */
+.hscroll{display:flex;gap:12px;padding:0 16px 16px;overflow-x:auto;scroll-snap-type:x mandatory;}.hscroll::-webkit-scrollbar{display:none;}.hcard{flex-shrink:0;width:160px;scroll-snap-align:start;background:var(--c);border-radius:16px;box-shadow:0 2px 12px rgba(26,35,126,.08);overflow:hidden;}.hcard-img{height:110px;display:flex;align-items:center;justify-content:center;font-size:50px;position:relative;}.mbadge{position:absolute;top:8px;right:8px;background:linear-gradient(135deg,var(--a),var(--al));color:#fff;font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;}.hcard-info{padding:10px 12px;}.hcard-name{font-size:13px;font-weight:600;line-height:1.3;}.hcard-price{font-size:16px;font-weight:800;color:var(--a);margin-top:4px;}
+
+/* Tip card */
+.tipcard{margin:0 16px 16px;padding:16px;background:var(--c);border-radius:16px;box-shadow:0 2px 12px rgba(26,35,126,.08);}.tiptitle{font-size:14px;font-weight:700;color:var(--p);margin-bottom:8px;}.tipitem{font-size:13px;line-height:2;color:var(--t);}
+
+/* Chat */
+.chat-body{flex:1;padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:14px;}.cmsg{max-width:85%;padding:12px 16px;border-radius:18px;font-size:14px;line-height:1.6;animation:fadeIn .3s ease;}.cmsg.ai{align-self:flex-start;background:var(--c);border-bottom-left-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.06);}.cmsg.user{align-self:flex-end;background:linear-gradient(135deg,var(--p),var(--pm));color:#fff;border-bottom-right-radius:6px;}.ctime{font-size:10px;opacity:.5;margin-top:4px;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+.pbar{height:4px;background:#e0e0e0;border-radius:2px;overflow:hidden;margin:0 16px;}.pfill{height:100%;background:linear-gradient(90deg,var(--p),var(--a));border-radius:2px;transition:width .5s ease;}
+.ptext{font-size:11px;color:var(--ts);font-weight:500;padding:6px 16px 8px;}
+.copts{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 12px;}.copt{padding:9px 16px;border-radius:20px;border:1.5px solid var(--p);color:var(--p);background:var(--c);font-size:13px;font-weight:500;cursor:pointer;transition:all .2s;white-space:nowrap;}.copt.sel{background:var(--p);color:#fff;}
+
+/* Result */
+.rheader{background:linear-gradient(135deg,var(--p),var(--pa));padding:20px 20px 16px;color:#fff;border-radius:0 0 20px 20px;}.rcount{font-size:13px;opacity:.8;}.rheadline{font-size:20px;font-weight:800;margin-top:4px;}.rsub{font-size:12px;opacity:.7;margin-top:6px;}
+.filters{display:flex;gap:8px;padding:12px 16px;background:var(--c);border-bottom:1px solid var(--b);overflow-x:auto;}.filters::-webkit-scrollbar{display:none;}.fchip{flex-shrink:0;padding:6px 14px;border-radius:18px;font-size:12px;font-weight:500;background:var(--bg);color:var(--ts);border:1px solid transparent;white-space:nowrap;}.fchip.act{background:#e8eaf6;color:var(--p);border-color:var(--p);font-weight:600;}
+.rlist{padding:12px 16px 16px;display:flex;flex-direction:column;gap:12px;}
+.rcard{background:var(--c);border-radius:16px;box-shadow:0 2px 12px rgba(26,35,126,.08);overflow:hidden;}.rcard-top{display:flex;padding:14px;gap:14px;position:relative;}.bbadge{position:absolute;top:14px;left:14px;background:linear-gradient(135deg,var(--g),#ffb300);color:#fff;padding:2px 10px;border-radius:8px;font-size:11px;font-weight:800;}.pimg{width:90px;height:90px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:50px;flex-shrink:0;}.pinfo{flex:1;}.brandt{padding:1px 8px;border-radius:4px;font-size:10px;font-weight:600;display:inline-block;margin-bottom:4px;}.pname{font-size:14px;font-weight:600;line-height:1.4;}.srow{display:flex;align-items:center;gap:6px;margin-top:6px;}.sstars{color:var(--g);font-size:13px;letter-spacing:1px;}.snum{font-size:13px;font-weight:700;color:var(--p);}.htags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;}.htag{padding:2px 8px;border-radius:8px;font-size:10px;font-weight:500;}.prw{display:flex;align-items:baseline;gap:6px;margin-top:6px;}.pmain{font-size:20px;font-weight:800;color:var(--a);}.pmain span{font-size:13px;font-weight:600;}.pori{font-size:12px;color:#9e9e9e;text-decoration:line-through;}.rcard-btm{display:flex;border-top:1px solid var(--b);}.rbtn{flex:1;padding:10px;text-align:center;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;}.rbtn:first-child{border-right:1px solid var(--b);}
+
+/* Detail */
+.dhero{height:240px;background:linear-gradient(180deg,var(--p),var(--pa));display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;position:relative;}.dback{position:absolute;top:54px;left:16px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.2);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;}.d-emoji{font-size:80px;filter:drop-shadow(0 8px 20px rgba(0,0,0,.2));}.dmatch{background:rgba(255,215,0,.9);color:#e65100;padding:4px 14px;border-radius:20px;font-size:13px;font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,.15);}
+.dinfo{padding:18px 20px;background:var(--c);}.dbrand{display:inline-block;padding:2px 10px;border-radius:6px;font-size:11px;font-weight:600;margin-bottom:6px;}.dname{font-size:20px;font-weight:800;line-height:1.3;}.dsum{font-size:13px;color:var(--ts);margin-top:6px;line-height:1.5;}
+.pbox{margin:14px 20px;padding:14px 18px;background:linear-gradient(135deg,#fff8e1,#fffde7);border-radius:12px;border:1px solid #ffe082;display:flex;justify-content:space-between;}.pbig{font-size:28px;font-weight:900;color:var(--a);}.pbig span{font-size:16px;}.pnote{font-size:11px;color:var(--ts);}.coup{background:#fff3e0;padding:4px 10px;border-radius:8px;font-size:11px;font-weight:700;color:#e65100;}
+/* AI Review */
+.air{margin:0 20px 14px;padding:14px 16px;background:linear-gradient(135deg,#e8eaf6,#f5f7fa);border-radius:12px;border-left:4px solid var(--p);}.air-label{font-size:12px;font-weight:700;color:var(--p);margin-bottom:6px;}.air-text{font-size:13px;line-height:1.7;color:var(--t);}
+/* Specs */
+.srow{display:flex;padding:10px 20px;border-bottom:1px solid #f0f0f0;font-size:13px;}.skey{width:90px;color:var(--ts);flex-shrink:0;}.sval{flex:1;font-weight:500;color:var(--t);}
+/* Chart */
+.cbox{margin:0 20px 14px;padding:14px;background:var(--c);border-radius:12px;box-shadow:0 2px 12px rgba(26,35,126,.08);}.ctitle{font-size:14px;font-weight:700;margin-bottom:10px;}.cbars{display:flex;align-items:flex-end;gap:3px;height:80px;}.cbar{flex:1;border-radius:3px 3px 0 0;min-height:20px;transition:height .5s ease;}.clabels{display:flex;justify-content:space-between;margin-top:4px;}.clabels span{font-size:9px;color:#aaa;}
+/* Channel */
+.chan{padding:0 20px 16px;}.chan-card{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--c);border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);margin-bottom:8px;}
+/* Bottom bar */
+.dbbar{position:absolute;bottom:0;left:0;right:0;height:64px;background:var(--c);border-top:1px solid var(--b);display:flex;align-items:center;padding:0 16px;gap:12px;padding-bottom:8px;}.bb-outline{flex:1;padding:10px;border-radius:25px;border:1.5px solid var(--p);color:var(--p);font-size:14px;font-weight:600;text-align:center;}.bb-solid{flex:1.5;padding:10px;border-radius:25px;background:linear-gradient(135deg,var(--a),var(--al));color:#fff;font-size:14px;font-weight:700;text-align:center;box-shadow:0 4px 12px rgba(255,112,67,.3);}
+
+/* Compare */
+.cmp-header{background:linear-gradient(135deg,var(--p),var(--pa));padding:16px 20px;color:#fff;text-align:center;}.cmp-htitle{font-size:15px;font-weight:700;}.cmp-hsub{font-size:12px;opacity:.8;margin-top:4px;}
+.cmp-prods{display:flex;background:var(--c);border-bottom:2px solid var(--b);}.cmp-pcol{flex:1;text-align:center;padding:12px 8px;border-right:1px solid var(--b);}.cmp-pcol:last-child{border-right:none;}.cmp-pemoji{font-size:40px;}.cmp-pname{font-size:11px;font-weight:600;line-height:1.3;margin-top:4px;}.cmp-pprice{font-size:15px;font-weight:800;color:var(--a);margin-top:4px;}
+.cmp-table{width:100%;border-collapse:collapse;}.cmp-tr{border-bottom:1px solid #f0f0f0;}.cmp-td{padding:10px 16px;font-size:13px;vertical-align:middle;}.cmp-key{font-weight:500;color:var(--ts);width:90px;}.cmp-val{flex:1;}.better{color:var(--s);font-weight:700;}.worse{color:#e53935;}
+.aicmp{margin:16px;padding:16px;background:linear-gradient(135deg,#e8eaf6,#f5f7fa);border-radius:16px;border-left:4px solid var(--p);}.aicmp h4{font-size:14px;font-weight:700;color:var(--p);margin-bottom:8px;}.aicmp p{font-size:13px;line-height:1.7;color:var(--t);}.winner{display:inline-block;margin-top:8px;padding:4px 12px;background:linear-gradient(135deg,var(--a),var(--al));color:#fff;border-radius:12px;font-size:12px;font-weight:700;}
+
+/* Tab bar */
+.tbar{height:60px;background:var(--c);border-top:1px solid var(--b);display:flex;align-items:center;justify-content:space-around;padding-bottom:4px;flex-shrink:0;}.titem{display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--ts);font-size:10px;position:relative;padding:6px 12px;cursor:pointer;}.titem.act{color:var(--p);}.titem.act::before{content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);width:20px;height:3px;background:var(--p);border-radius:0 0 3px 3px;}.ticon{font-size:22px;}
+
+/* Scroll */
+.scr{flex:1;overflow-y:auto;}.scr::-webkit-scrollbar{display:none;}
+
+/* Safe area */
+@supports(padding:env(safe-area-inset-bottom)){.tbar{padding-bottom:env(safe-area-inset-bottom);}.dbbar{bottom:env(safe-area-inset-bottom);}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- ====== SCREEN: Home ====== -->
+  <div class="screen active" id="scr-home">
+    <div class="notch"></div>
+    <div class="sbar"><span>15:47</span><span>📶 100% 🔋</span></div>
+    <div class="scr">
+      <div class="hero">🐱
+        <h2>挑挑猫 · 懂家电<br>更懂你</h2>
+        <p>AI智能推荐 · 中立不忽悠<br>帮你避开营销噱头，选对不买贵</p>
+      </div>
+      <div class="swrap"><span class="sicon">🔍</span><input class="sbox" id="search-input" placeholder="搜索电视、冰箱、洗衣机、空调…"></div>
+      <div class="aientry" onclick="go('chat')">
+        <div class="aiavatar">🤖</div>
+        <div><h4>挑挑猫AI顾问</h4><p>回答3个问题，给你最靠谱推荐 →</p></div>
+      </div>
+      <div class="st">选购品类 <span onclick="go('result')">全部4类 →</span></div>
+      <div class="cgrid">
+        <div class="citem" onclick="filterCategory('电视')"><div class="ci" style="background:linear-gradient(135deg,#e3f2fd,#bbdefb)">📺</div><span class="cl">电视</span></div>
+        <div class="citem" onclick="filterCategory('冰箱')"><div class="ci" style="background:linear-gradient(135deg,#e8f5e9,#c8e6c9)">❄️</div><span class="cl">冰箱</span></div>
+        <div class="citem" onclick="filterCategory('洗衣机')"><div class="ci" style="background:linear-gradient(135deg,#fff3e0,#ffe0b2)">🫧</div><span class="cl">洗衣机</span></div>
+        <div class="citem" onclick="filterCategory('空调')"><div class="ci" style="background:linear-gradient(135deg,#fce4ec,#f8bbd0)">🌬️</div><span class="cl">空调</span></div>
+      </div>
+      <div class="st">🔥 本周热门推荐 <span>查看全部</span></div>
+      <div class="hscroll" id="hscroll"></div>
+      <div class="tipcard">
+        <div class="tiptitle">⚠️ 这些参数都是营销噱头！</div>
+        <div class="tipitem">🚫 <b>电视「几千万色彩」</b> — 8bit色深+抖动就能满足99%人</div>
+        <div class="tipitem">🚫 <b>冰箱「母婴专属空间」</b> — 普通变温室换个名字价格翻倍</div>
+        <div class="tipitem">🚫 <b>洗衣机「AI智能洗」</b> — 就是几个预设程序，别被忽悠</div>
+      </div>
+      <div style="height:20px"></div>
+    </div>
+  </div>
+
+  <!-- ====== SCREEN: Chat ====== -->
+  <div class="screen hidden" id="scr-chat">
+    <div class="hdr"><span class="hdr-back" onclick="go('home')">←</span><div class="aiavatar" style="width:36px;height:36px;font-size:20px;">🤖</div><div><div class="hdr-title">挑挑猫AI顾问</div><div class="hdr-sub">已为12,847人找到心仪家电</div></div><div class="hdr-space"></div></div>
+    <div class="pbar"><div class="pfill" id="pfill" style="width:33%"></div></div>
+    <div class="ptext" id="ptext">第1题 / 共3题</div>
+    <div class="scr" id="chat-body">
+      <div class="cmsg ai">你好！我是挑挑猫AI顾问 🐱<br><br>我会通过几个简单问题，帮你找到最适合的家电。<br>不用担心，没有标准答案 😊</div>
+    </div>
+    <div class="copts" id="copts"></div>
+  </div>
+
+  <!-- ====== SCREEN: Result ====== -->
+  <div class="screen hidden" id="scr-result">
+    <div class="rheader"><div class="rcount">🎯 根据你的需求 · 为你精选</div><div class="rheadline" id="result-headline">精选推荐</div><div class="rsub" id="result-sub">匹配度 ≥ 85% · 正在加载...</div></div>
+    <div class="filters"><div class="fchip act" onclick="filterResults('match')">综合推荐</div><div class="fchip" onclick="filterResults('price_asc')">价格优先</div><div class="fchip" onclick="filterResults('rating')">高评分</div></div>
+    <div class="scr"><div class="rlist" id="rlist"></div></div>
+  </div>
+
+  <!-- ====== SCREEN: Detail ====== -->
+  <div class="screen hidden" id="scr-detail">
+    <div class="dhero" id="detail-hero">
+      <div class="dback" onclick="go('result')">←</div>
+      <div class="d-emoji" id="detail-emoji">📺</div>
+      <div class="dmatch" id="detail-match">🎯 匹配度 92% · 强烈推荐</div>
+    </div>
+    <div class="scr" style="padding-bottom:80px">
+      <div class="dinfo"><div class="dbrand" id="detail-brand" style="background:#e8eaf6;color:var(--p);">康佳 · 电视</div><div class="dname" id="detail-name">产品名称</div><div class="dsum" id="detail-summary">产品描述</div></div>
+      <div class="pbox"><div><div class="pbig"><span style="font-size:16px">¥</span><span id="detail-price">3,299</span></div><div class="pnote" id="detail-price-note">历史最低价 · 比上次降价 ¥400</div></div><div style="text-align:right"><div class="coup">🏷️ 领券立减200</div><div style="font-size:11px;color:var(--ts);margin-top:4px">更新于今天</div></div></div>
+      <div class="air" id="detail-ai-review">
+        <div class="air-label">🤖 挑挑猫AI点评</div>
+        <div class="air-text" id="detail-ai-text">AI点评内容</div>
+      </div>
+      <div class="st" style="padding-top:0">📐 关键参数</div>
+      <div id="detail-specs"></div>
+      <div style="height:20px"></div>
+    </div>
+    <div class="dbbar"><div class="bb-outline" onclick="addToCompare()">📊 加入对比</div><div class="bb-solid" onclick="viewLowestPrice()">🔖 看最低价</div></div>
+  </div>
+
+  <!-- ====== SCREEN: Compare ====== -->
+  <div class="screen hidden" id="scr-compare">
+    <div class="cmp-header"><div class="cmp-htitle">📊 产品对比</div><div class="cmp-hsub" id="compare-sub">产品对比</div></div>
+    <div class="cmp-prods" id="compare-products"></div>
+    <div class="scr">
+      <table class="cmp-table" id="cmptable"></table>
+      <div class="aicmp"><h4>🤖 挑挑猫AI购买建议</h4><p id="compare-ai-advice">AI建议内容</p><div class="winner" id="compare-winner">🏆 推荐：产品A</div></div>
+      <div style="height:20px"></div>
+    </div>
+  </div>
+
+  <!-- ====== Tab Bar ====== -->
+  <div class="tbar" id="tbar">
+    <div class="t-item act" data-scr="home" onclick="go('home')"><span class="t-icon">🏠</span><span>首页</span></div>
+    <div class="t-item" data-scr="chat" onclick="go('chat')"><span class="t-icon">🤖</span><span>问诊</span></div>
+    <div class="t-item" data-scr="result" onclick="go('result')"><span class="t-icon">📋</span><span>推荐</span></div>
+    <div class="t-item" data-scr="profile" onclick="go('profile')"><span class="t-icon">👤</span><span>我的</span></div>
+  </div>
+</div>
+
+<script>
+// ── Config ────────────────────────────────────────
+const API_BASE = '';  // 同源部署
+
+// ── State ────────────────────────────────────────
+let current = 'home';
+let productList = [];
+let currentProduct = null;
+let compareList = [];
+let chatStep = 0;
+let chatAnswers = [];
+
+// ── API Helper ───────────────────────────────────
+async function apiCall(endpoint, options = {}) {
+  try {
+    const response = await fetch(`${API_BASE}/api${endpoint}`, {
+      headers: { 'Content-Type': 'application/json' },
+      ...options,
+    });
+    const data = await response.json();
+    if (!data.success) throw new Error(data.error || 'API调用失败');
+    return data.data;
+  } catch (error) {
+    console.error('API调用错误:', error);
+    return null;
+  }
+}
+
+// ── Navigation ───────────────────────────────────
+function go(screen) {
+  document.getElementById('scr-' + current).classList.remove('active');
+  document.getElementById('scr-' + current).classList.add('hidden');
+  document.getElementById('scr-' + screen).classList.remove('hidden');
+  document.getElementById('scr-' + screen).classList.add('active');
+  current = screen;
+  
+  document.querySelectorAll('.t-item').forEach(t => {
+    t.classList.toggle('act', t.dataset.scr === screen);
+  });
+  
+  if (screen === 'home') renderHome();
+  if (screen === 'result') renderResult();
+  if (screen === 'compare') renderCompare();
+  if (screen === 'chat') renderChat();
+  if (screen === 'detail') renderDetail();
+  window.scrollTo(0,0);
+}
+
+// ── Render: Home ────────────────────────────────
+async function renderHome() {
+  const data = await apiCall('/products/hot');
+  if (!data) return;
+  
+  productList = data;
+  const el = document.getElementById('hscroll');
+  el.innerHTML = data.map(p => `
+    <div class="hcard" onclick="showDetail(${p.id})">
+      <div class="hcard-img" style="background:linear-gradient(135deg,#e3f2fd,#bbdefb)">
+        <span style="font-size:50px">${p.emoji || '📺'}</span>
+        <div class="mbadge">匹配度${p.match_score}%</div>
+      </div>
+      <div class="hcard-info">
+        <div class="hcard-name">${p.name}</div>
+        <div class="hcard-price">¥${p.price.toLocaleString()}<span style="font-size:11px;font-weight:400"> 起</span></div>
+      </div>
+    </div>`).join('');
+}
+
+// ── Category Filter ──────────────────────────────
+async function filterCategory(category) {
+  const data = await apiCall(`/products?category=${category}&sort=match`);
+  if (!data) return;
+  
+  productList = data.data || data;
+  document.getElementById('result-headline').textContent = `${category} · 精选推荐`;
+  go('result');
+}
+
+// ── Render: Result ──────────────────────────────
+function renderResult() {
+  const list = productList.slice(0, 6);
+  const el = document.getElementById('rlist');
+  el.innerHTML = list.map((p, i) => `
+    <div class="rcard" onclick="showDetail(${p.id})">
+      ${i===0?`<div class="bbadge">🏆 最匹配</div>`:''}
+      <div class="rcard-top">
+        <div class="pimg" style="background:linear-gradient(135deg,#e3f2fd,#bbdefb)"><span style="font-size:50px">${p.emoji || '📺'}</span></div>
+        <div class="pinfo">
+          <span class="brandt" style="background:${i===0?'#e8eaf6;color:var(--p)':'#e8f5e9;color:#2e7d32'}">${p.brand}</span>
+          <div class="pname">${p.name}</div>
+          <div class="srow"><span class="sstars">${'★★★★★'.slice(0,Math.floor(p.rating||4.5))}</span><span class="snum">${p.rating||4.5}分</span></div>
+          <div class="htags">${(p.tags||'').split(',').map(t=>`<span class="htag" style="background:#e8eaf6;color:var(--p)">${t}</span>`).join('')}</div>
+          <div class="prw"><span class="pmain"><span style="font-size:13px;font-weight:600">¥</span>${p.price.toLocaleString()}</span>${p.original_price?'<span class="pori">¥'+p.original_price.toLocaleString()+'</span>':''}</div>
+        </div>
+      </div>
+      <div class="rcard-btm">
+        <div class="rbtn" style="color:var(--p);font-weight:600" onclick="event.stopPropagation();addToCompare(${p.id})">📊 对比</div>
+        <div class="rbtn" style="color:var(--a);font-weight:600" onclick="event.stopPropagation();viewLowestPrice(${p.id})">🔖 看最低价</div>
+      </div>
+    </div>`).join('');
+    
+  document.getElementById('result-sub').textContent = `共${list.length}款产品 · 匹配度 ≥ 85%`;
+}
+
+// ── Filter Results ───────────────────────────────
+async function filterResults(sort) {
+  const data = await apiCall(`/products?sort=${sort}`);
+  if (!data) return;
+  
+  productList = data.data || data;
+  renderResult();
+}
+
+// ── Show Detail ──────────────────────────────────
+async function showDetail(id) {
+  const product = await apiCall(`/products/${id}`);
+  if (!product) return;
+  
+  currentProduct = product;
+  
+  // 更新UI
+  document.getElementById('detail-emoji').textContent = product.emoji || '📺';
+  document.getElementById('detail-match').textContent = `🎯 匹配度 ${product.match_score}% · 强烈推荐`;
+  document.getElementById('detail-brand').textContent = `${product.brand} · ${product.category}`;
+  document.getElementById('detail-name').textContent = product.name;
+  document.getElementById('detail-summary').textContent = product.features || '优质家电产品';
+  document.getElementById('detail-price').textContent = product.price.toLocaleString();
+  document.getElementById('detail-price-note').textContent = product.original_price ? `原价 ¥${product.original_price.toLocaleString()} · 省¥${(product.original_price - product.price).toLocaleString()}` : '限时优惠';
+  
+  // AI点评
+  document.getElementById('detail-ai-text').innerHTML = `
+    <b style="color:var(--s)">${product.features?.split(',')[0] || '优质产品'}</b>，不是营销噱头。<br>
+    在${product.price}元价位，${product.tags?.split(',')[0] || '性价比'}表现突出。<br><br>
+    <b>适合人群：</b>${product.category}用户，预算${Math.floor(product.price/1000)*1000}-${Math.floor(product.price/1000)*1000+2000}元。<br>
+    <b>注意：</b>建议到实体店体验后再购买。
+  `;
+  
+  // 规格参数
+  const specs = product.specs ? product.specs.split(',') : ['优质参数1', '优质参数2', '优质参数3'];
+  const specNames = ['主要参数', '技术规格', '能效等级'];
+  document.getElementById('detail-specs').innerHTML = specs.map((s, i) => `
+    <div class="srow"><span class="skey">${specNames[i] || '参数'+(i+1)}</span><span class="sval">${s}</span></div>
+  `).join('') + `
+    <div class="srow"><span class="skey">用户评分</span><span class="sval" style="color:var(--s)">✅ ${product.rating||4.5}分 (${product.review_count||1000}条评价)</span></div>
+  `;
+  
+  go('detail');
+}
+
+// ── Add to Compare ───────────────────────────────
+function addToCompare(id) {
+  if (id) {
+    const product = productList.find(p => p.id === id);
+    if (product && compareList.length < 3) {
+      compareList.push(product);
+      alert(`已添加到对比列表 (${compareList.length}/3)`);
+    }
+  }
+}
+
+// ── Render: Compare ──────────────────────────────
+function renderCompare() {
+  if (compareList.length < 2) {
+    document.getElementById('compare-sub').textContent = '请至少选择2款产品进行对比';
+    return;
+  }
+  
+  // 渲染对比产品
+  const prodEl = document.getElementById('compare-products');
+  prodEl.innerHTML = compareList.map(p => `
+    <div class="cmp-pcol">
+      <div class="cmp-pemoji">${p.emoji || '📺'}</div>
+      <div class="cmp-pname" style="color:var(--p);font-weight:700;">${p.name.slice(0,10)}</div>
+      <div class="cmp-pprice">¥${p.price.toLocaleString()}</div>
+    </div>
+  `).join('');
+  
+  // 渲染对比表格
+  const rows = [
+    ['匹配度', ...compareList.map(p => `<b style="color:var(--s)">${p.match_score}分</b>`)],
+    ['价格', ...compareList.map(p => `¥${p.price.toLocaleString()}`)],
+    ['品牌', ...compareList.map(p => p.brand)],
+    ['评分', ...compareList.map(p => `${p.rating||4.5}分`)],
+    ['特点', ...compareList.map(p => (p.tags||'').split(',')[0] || '优质')],
+  ];
+  
+  document.getElementById('cmptable').innerHTML = rows.map(([k,...vs]) => `
+    <tr class="cmp-tr">
+      <td class="cmp-td cmp-key">${k}</td>
+      ${vs.map(v => `<td class="cmp-td cmp-val">${v}</td>`).join('')}
+    </tr>`).join('');
+  
+  // AI建议
+  const winner = compareList.reduce((max, p) => p.match_score > max.match_score ? p : max);
+  document.getElementById('compare-ai-advice').innerHTML = `
+    <b>选 ${winner.name}：</b>${winner.features?.split(',')[0] || '性价比高'}，适合大多数用户。<br><br>
+    <b>挑挑猫结论：</b>综合你的需求，<b style="color:var(--p)">${winner.name} 更适合你</b>。
+  `;
+  document.getElementById('compare-winner').textContent = `🏆 推荐：${winner.name}`;
+}
+
+// ── Chat Functions ────────────────────────────────
+const QUESTIONS = [
+  {q:'你主要用电视来做什么呢？', multi:true, opts:['📺 日常追剧','🎮 主机游戏','⚽ 看体育赛事','👨‍👩‍👧 全家共用','💼 办公/投屏']},
+  {q:'你的预算范围大概是多少？', multi:false, opts:['3000元以下','3000-5000元','5000-8000元','8000元以上']},
+  {q:'对护眼功能有要求吗？', multi:false, opts:['非常重要（有老人/孩子）','有一定要求','不太关心']},
+];
+
+function renderChat() {
+  chatStep = 0;
+  chatAnswers = [];
+  updateChat();
+}
+
+function updateChat() {
+  const q = QUESTIONS[chatStep];
+  document.getElementById('pfill').style.width = ((chatStep+1)/QUESTIONS.length*100) + '%';
+  document.getElementById('ptext').textContent = `第${chatStep+1}题 / 共${QUESTIONS.length}题`;
+  document.getElementById('chat-body').innerHTML += `
+    <div class="cmsg ai" id="q-text"><b>第${chatStep+1}题 · ${q.q}</b><br><br><span style="font-size:12px;color:var(--ts)">${q.multi ? '（可多选）' : ''}</span></div>
+  `;
+  document.getElementById('copts').innerHTML = q.opts.map((o,i) => `<div class="copt" onclick="chatNext(${i}, this)">${o}</div>`).join('') +
+    (q.multi ? `<div class="copt" style="background:var(--p);color:#fff" onclick="chatNext(-1)">✅ 确认选择</div>` : '');
+}
+
+async function chatNext(i, el) {
+  if (el) el.classList.toggle('sel');
+  
+  if (i === -1 || !QUESTIONS[chatStep].multi) {
+    if (QUESTIONS[chatStep].multi) {
+      chatAnswers[chatStep] = Array.from(document.querySelectorAll('.copt.sel')).map(e => e.textContent);
+    } else {
+      chatAnswers[chatStep] = QUESTIONS[chatStep].opts[i];
+    }
+    
+    if (chatStep < QUESTIONS.length-1) {
+      chatStep++;
+      updateChat();
+    } else {
+      // 调用AI推荐API
+      const question = chatAnswers.join('；');
+      const data = await apiCall('/ai/recommend', {
+        method: 'POST',
+        body: JSON.stringify({ question, category: '电视' }),
+      });
+      
+      if (data && data.recommendations) {
+        productList = data.recommendations.map(r => r.product);
+        go('result');
+      } else {
+        // 如果API失败，使用本地数据
+        const data2 = await apiCall('/products?category=电视&sort=match');
+        if (data2) {
+          productList = data2.data || data2;
+          go('result');
+        }
+      }
+    }
+  }
+}
+
+// ── Search ───────────────────────────────────────
+document.getElementById('search-input')?.addEventListener('keypress', async (e) => {
+  if (e.key === 'Enter') {
+    const q = e.target.value;
+    if (q.length < 2) return;
+    
+    const data = await apiCall(`/search?q=${encodeURIComponent(q)}`);
+    if (data) {
+      productList = data.data || data;
+      document.getElementById('result-headline').textContent = `搜索："${q}"`;
+      go('result');
+    }
+  }
+});
+
+// ── Init ─────────────────────────────────────────
+renderHome();
+</script>
+</body>
+</html>
