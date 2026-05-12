@@ -252,7 +252,8 @@ async function renderHome() {
   el.innerHTML = data.map(p => `
     <div class="hcard" onclick="showDetail(${p.id})">
       <div class="hcard-img" style="background:linear-gradient(135deg,#e3f2fd,#bbdefb)">
-        <span style="font-size:50px">${p.emoji || '📺'}</span>
+        <img src="${p.image || 'https://via.placeholder.com/400x400/0066CC/FFFFFF?text='+p.name.substring(0,10)}" alt="${p.name}" style="width:100%;height:100%;object-fit:cover;border-radius:12px;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <span style="font-size:50px;display:none;width:100%;height:100%;align-items:center;justify-content:center;">${p.emoji || '📺'}</span>
         <div class="mbadge">匹配度${p.match_score}%</div>
       </div>
       <div class="hcard-info">
@@ -315,7 +316,25 @@ async function showDetail(id) {
   currentProduct = product;
   
   // 更新UI
-  document.getElementById('detail-emoji').textContent = product.emoji || '📺';
+  // 显示产品图片或emoji
+  const detailHero = document.getElementById('detail-hero');
+  const existingImg = detailHero.querySelector('img');
+  if (existingImg) existingImg.remove();
+  
+  if (product.image) {
+    const img = document.createElement('img');
+    img.src = product.image;
+    img.alt = product.name;
+    img.style = 'width:100%;height:100%;object-fit:cover;border-radius:16px 16px 0 0;';
+    img.onerror = function() {
+      this.style.display = 'none';
+      document.getElementById('detail-emoji').textContent = product.emoji || '📺';
+    };
+    detailHero.insertBefore(img, document.getElementById('detail-match'));
+    document.getElementById('detail-emoji').textContent = '';
+  } else {
+    document.getElementById('detail-emoji').textContent = product.emoji || '📺';
+  }
   document.getElementById('detail-match').textContent = `🎯 匹配度 ${product.match_score}% · 强烈推荐`;
   document.getElementById('detail-brand').textContent = `${product.brand} · ${product.category}`;
   document.getElementById('detail-name').textContent = product.name;
