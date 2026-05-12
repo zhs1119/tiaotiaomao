@@ -4,12 +4,26 @@ const cors = require('cors');
 const bodyParser = require('body-parser');
 const path = require('path');
 
+console.log('🔥🔥🔥 server.js 已加载！时间戳:', new Date().toISOString()); // 确认文件被加载
+
 const app = express();
 const PORT = 3000;
 
 // 中间件
 app.use(cors());
-app.use(bodyParser.json());
+app.use(bodyParser.json({
+  limit: '10mb',
+  verify: (req, res, buf) => {
+    // 确保UTF-8编码
+    if (buf && buf.length) {
+      try {
+        JSON.parse(buf.toString('utf8'));
+      } catch (e) {
+        console.error('❌ JSON解析错误（编码问题）:', e.message);
+      }
+    }
+  }
+}));
 app.use(bodyParser.urlencoded({ extended: true }));
 
 // 静态文件服务（PWA前端）
@@ -218,50 +232,59 @@ app.get('/api/products/:id', (req, res) => {
     });
 });
 
-// 7. AI推荐API
+// 7. AI推荐API（优化版）
 app.post('/api/ai/recommend', (req, res) => {
+    console.log('🔥 AI推荐API被调用！body:', JSON.stringify(req.body)); // 调试日志
+    
     const { question, budget, category, features } = req.body;
     
-    // 构建查询条件
-    let sql = 'SELECT * FROM products WHERE 1=1';
+    // 构建查询条件（简化版）
+    let sql = 'SELECT * FROM products';
     const params = [];
+    const conditions = [];
 
     if (category) {
-        sql += ' AND category = ?';
+        conditions.push('category = ?');
         params.push(category);
     }
 
     if (budget) {
         const budgetNum = parseInt(budget);
-        if (budgetNum <= 3000) {
-            sql += ' AND price <= 3500';
-        } else if (budgetNum <= 5000) {
-            sql += ' AND price <= 5500';
-        } else {
-            sql += ' AND price <= 10000';
+        if (!isNaN(budgetNum)) {
+            conditions.push('price <= ?');
+            // 预算放宽10%
+            params.push(budgetNum * 1.1);
         }
     }
 
-    sql += ' ORDER BY match_score DESC LIMIT 3';
+    if (conditions.length > 0) {
+        sql += ' WHERE ' + conditions.join(' AND ');
+    }
 
+    sql += ' ORDER BY match_score DESC LIMIT 3';
+    
+    console.log('🔥 执行SQL:', sql, 'params:', params); // 调试日志
+    
     db.all(sql, params, (err, rows) => {
+        console.log('🔥 查询结果:', err ? err.message : `共${rows.length}条`);
+        
         if (err) {
+            console.error('❌ AI推荐SQL错误:', err.message);
             res.status(500).json({ error: err.message });
         } else {
-            // 生成AI推荐语
+            // 生成推荐理由
             const recommendations = rows.map((p, index) => {
-                const reasons = [
-                    `✅ ${p.features ? p.features.split(',')[0] : '质量可靠'}`,
-                    `✅ ${p.tags ? p.tags.split(',')[0] : '性价比高'}`,
-                    `✅ 用户好评率${p.rating}星`
-                ];
+                const reasons = [];
+                if (p.features) reasons.push(`✅ ${p.features.split(',')[0]}`);
+                if (p.tags) reasons.push(`✅ ${p.tags.split(',')[0]}`);
+                reasons.push(`✅ 用户好评率${p.rating || 4.5}星`);
                 
                 return {
                     rank: index + 1,
                     product: p,
-                    match_score: p.match_score,
+                    match_score: p.match_score || 85,
                     reasons: reasons,
-                    ai_comment: `这款${p.name}非常适合您的需求。${p.features || '品质优良'}。价格${p.price}元，性价比很高，是${p.category}品类中的热门选择。`
+                    ai_comment: `这款${p.name}非常适合您的需求。${p.features || '品质优良'}。价格${p.price}元，性价比很高。`
                 };
             });
 
@@ -269,6 +292,8 @@ app.post('/api/ai/recommend', (req, res) => {
                 recommendations.map(r => `【第${r.rank}推荐】${r.product.name}\n${r.ai_comment}`).join('\n\n')
             }`;
 
+            console.log('✅ AI推荐完成，返回', recommendations.length, '个产品');
+            
             res.json({
                 success: true,
                 data: {
