@@ -7,7 +7,7 @@ const path = require('path');
 console.log('🔥🔥🔥 server.js 已加载！时间戳:', new Date().toISOString()); // 确认文件被加载
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;  // Render 使用动态端口
 
 // 中间件
 app.use(cors());

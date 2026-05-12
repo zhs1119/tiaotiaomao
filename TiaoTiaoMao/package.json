@@ -1,22 +1,24 @@
 {
   "name": "tiaotiaomao",
   "version": "1.0.0",
-  "main": "index.js",
+  "description": "挑挑猫 - 家电选购推荐APP（全栈应用）",
+  "main": "server/server.js",
   "scripts": {
-    "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
-    "web": "expo start --web"
+    "start": "cd server && node server.js",
+    "build": "cd server && npm install",
+    "postinstall": "cd server && npm install"
   },
-  "dependencies": {
-    "better-sqlite3": "^12.9.0",
-    "expo": "~54.0.33",
-    "expo-blur": "^55.0.14",
-    "expo-linear-gradient": "^55.0.13",
-    "expo-router": "~5.0.0",
-    "expo-status-bar": "~3.0.9",
-    "react": "19.1.0",
-    "react-native": "0.81.5"
+  "keywords": [
+    "家电",
+    "推荐",
+    "AI",
+    "PWA"
+  ],
+  "author": "制诰",
+  "license": "ISC",
+  "engines": {
+    "node": ">=18.0.0"
   },
-  "private": true
+  "dependencies": {},
+  "devDependencies": {}
 }

@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: tiaotiaomao
+    env: node
+    plan: free
+    region: oregon  # 或其他区域：ohio, frankfurt, singapore
+    branch: master  # 或 main，根据你的分支名
+    buildCommand: cd server && npm install
+    startCommand: cd server && node server.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 3000  # Render 会自动覆盖为 $PORT，但代码中已经处理了
+
+  # 如果需要持久化存储（SQLite 数据库）
+  # Render 免费版的 SQLite 在重启后会丢失数据
+  # 建议升级到付费版或使用云数据库
+  # 这里先配置为使用磁盘持久化（付费功能）
+  disk:
+    name: tiaotiaomao-db
+    mountPath: /opt/render/project/src/server
+    size: 1gb  # 最小 1GB
