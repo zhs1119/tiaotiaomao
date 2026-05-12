@@ -185,18 +185,98 @@ body{font-family:-apple-system,'PingFang SC','Helvetica Neue','Microsoft YaHei',
     </div>
   </div>
 
+  <!-- ====== SCREEN: Login ====== -->
+  <div class="screen hidden" id="scr-login">
+    <div class="hdr"><span class="hdr-back" onclick="go('home')">←</span><div class="hdr-title">登录</div><div class="hdr-space"></div></div>
+    <div class="scr" style="padding:20px;">
+      <div style="text-align:center;padding:40px 0 30px;">
+        <div style="font-size:60px;margin-bottom:10px;">🐱</div>
+        <h2 style="color:var(--p);font-size:24px;font-weight:800;">欢迎回来</h2>
+        <p style="color:var(--ts);font-size:14px;margin-top:8px;">登录挑挑猫，享受个性化推荐</p>
+      </div>
+      <div style="margin-bottom:16px;">
+        <input type="text" id="login-username" placeholder="用户名" style="width:100%;padding:14px 16px;border:1.5px solid var(--b);border-radius:12px;font-size:15px;outline:none;box-sizing:border-box;">
+      </div>
+      <div style="margin-bottom:24px;">
+        <input type="password" id="login-password" placeholder="密码" style="width:100%;padding:14px 16px;border:1.5px solid var(--b);border-radius:12px;font-size:15px;outline:none;box-sizing:border-box;">
+      </div>
+      <div id="login-error" style="color:#e53935;font-size:13px;margin-bottom:16px;display:none;"></div>
+      <button onclick="doLogin()" style="width:100%;padding:14px;background:linear-gradient(135deg,var(--p),var(--pm));color:#fff;border:none;border-radius:12px;font-size:16px;font-weight:600;cursor:pointer;margin-bottom:16px;">登录</button>
+      <div style="text-align:center;font-size:14px;color:var(--ts);">
+        还没有账号？<a href="javascript:void(0)" onclick="go('register')" style="color:var(--p);font-weight:600;">立即注册</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== SCREEN: Register ====== -->
+  <div class="screen hidden" id="scr-register">
+    <div class="hdr"><span class="hdr-back" onclick="go('home')">←</span><div class="hdr-title">注册</div><div class="hdr-space"></div></div>
+    <div class="scr" style="padding:20px;">
+      <div style="text-align:center;padding:40px 0 30px;">
+        <div style="font-size:60px;margin-bottom:10px;">🐱</div>
+        <h2 style="color:var(--p);font-size:24px;font-weight:800;">创建账号</h2>
+        <p style="color:var(--ts);font-size:14px;margin-top:8px;">加入挑挑猫，开启智能家电选购之旅</p>
+      </div>
+      <div style="margin-bottom:12px;">
+        <input type="text" id="reg-username" placeholder="用户名" style="width:100%;padding:14px 16px;border:1.5px solid var(--b);border-radius:12px;font-size:15px;outline:none;box-sizing:border-box;">
+      </div>
+      <div style="margin-bottom:12px;">
+        <input type="password" id="reg-password" placeholder="密码" style="width:100%;padding:14px 16px;border:1.5px solid var(--b);border-radius:12px;font-size:15px;outline:none;box-sizing:border-box;">
+      </div>
+      <div style="margin-bottom:12px;">
+        <input type="email" id="reg-email" placeholder="邮箱（可选）" style="width:100%;padding:14px 16px;border:1.5px solid var(--b);border-radius:12px;font-size:15px;outline:none;box-sizing:border-box;">
+      </div>
+      <div style="margin-bottom:12px;">
+        <input type="tel" id="reg-phone" placeholder="手机号（可选）" style="width:100%;padding:14px 16px;border:1.5px solid var(--b);border-radius:12px;font-size:15px;outline:none;box-sizing:border-box;">
+      </div>
+      <div id="register-error" style="color:#e53935;font-size:13px;margin-bottom:16px;display:none;"></div>
+      <button onclick="doRegister()" style="width:100%;padding:14px;background:linear-gradient(135deg,var(--p),var(--pm));color:#fff;border:none;border-radius:12px;font-size:16px;font-weight:600;cursor:pointer;margin-bottom:16px;">注册</button>
+      <div style="text-align:center;font-size:14px;color:var(--ts);">
+        已有账号？<a href="javascript:void(0)" onclick="go('login')" style="color:var(--p);font-weight:600;">立即登录</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== SCREEN: Profile ====== -->
+  <div class="screen hidden" id="scr-profile">
+    <div class="hdr"><span class="hdr-back" onclick="go('home')">←</span><div class="hdr-title">个人中心</div><div class="hdr-space"></div></div>
+    <div class="scr" style="padding:20px;">
+      <div style="text-align:center;padding:30px 0;background:linear-gradient(135deg,var(--p),var(--pm));border-radius:16px;color:#fff;margin-bottom:20px;">
+        <div style="font-size:60px;margin-bottom:10px;">👤</div>
+        <h2 style="font-size:20px;font-weight:700;" id="profile-username">未登录</h2>
+        <p style="font-size:13px;opacity:0.8;margin-top:6px;" id="profile-email"></p>
+      </div>
+      <div style="background:var(--c);border-radius:16px;overflow:hidden;margin-bottom:20px;">
+        <div style="padding:16px 20px;border-bottom:1px solid var(--b);display:flex;justify-content:space-between;align-items:center;cursor:pointer;" onclick="viewFavorites()">
+          <span style="font-size:15px;">❤️ 我的收藏</span>
+          <span style="color:var(--ts);">→</span>
+        </div>
+        <div style="padding:16px 20px;border-bottom:1px solid var(--b);display:flex;justify-content:space-between;align-items:center;cursor:pointer;" onclick="viewConsultations()">
+          <span style="font-size:15px;">📋 咨询记录</span>
+          <span style="color:var(--ts);">→</span>
+        </div>
+        <div style="padding:16px 20px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;" onclick="doLogout()">
+          <span style="font-size:15px;color:#e53935;">🚪 退出登录</span>
+          <span style="color:var(--ts);">→</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ====== Tab Bar ====== -->
   <div class="tbar" id="tbar">
     <div class="t-item act" data-scr="home" onclick="go('home')"><span class="t-icon">🏠</span><span>首页</span></div>
     <div class="t-item" data-scr="chat" onclick="go('chat')"><span class="t-icon">🤖</span><span>问诊</span></div>
     <div class="t-item" data-scr="result" onclick="go('result')"><span class="t-icon">📋</span><span>推荐</span></div>
-    <div class="t-item" data-scr="profile" onclick="go('profile')"><span class="t-icon">👤</span><span>我的</span></div>
+    <div class="t-item" data-scr="profile" onclick="checkAuthAndGo('profile')"><span class="t-icon">👤</span><span>我的</span></div>
   </div>
 </div>
 
 <script>
 // ── Config ────────────────────────────────────────
 const API_BASE = '';  // 同源部署
+const TOKEN_KEY = 'tiaotiaomao_token';
+const USER_KEY = 'tiaotiaomao_user';
 
 // ── State ────────────────────────────────────────
 let current = 'home';
@@ -209,11 +289,23 @@ let chatAnswers = [];
 // ── API Helper ───────────────────────────────────
 async function apiCall(endpoint, options = {}) {
   try {
+    const token = localStorage.getItem(TOKEN_KEY);
+    const headers = { 'Content-Type': 'application/json' };
+    
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+    
     const response = await fetch(`${API_BASE}/api${endpoint}`, {
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       ...options,
     });
     const data = await response.json();
+    if (!data.success && response.status === 401) {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(USER_KEY);
+      throw new Error(data.error || '认证失败');
+    }
     if (!data.success) throw new Error(data.error || 'API调用失败');
     return data.data;
   } catch (error) {
@@ -242,6 +334,98 @@ function go(screen) {
   window.scrollTo(0,0);
 }
 
+// ── User Authentication ────────────────────────
+function checkAuthAndGo(screen) {
+  const token = localStorage.getItem(TOKEN_KEY);
+  if (!token && screen === 'profile') {
+    go('login');
+    return;
+  }
+  go(screen);
+}
+
+async function doLogin() {
+  const username = document.getElementById('login-username').value.trim();
+  const password = document.getElementById('login-password').value.trim();
+  const errorEl = document.getElementById('login-error');
+  
+  if (!username || !password) {
+    errorEl.textContent = '请输入用户名和密码';
+    errorEl.style.display = 'block';
+    return;
+  }
+  
+  const data = await apiCall('/users/login', {
+    method: 'POST',
+    body: JSON.stringify({ username, password }),
+  });
+  
+  if (data) {
+    localStorage.setItem(TOKEN_KEY, data.data.token);
+    localStorage.setItem(USER_KEY, JSON.stringify({ username: data.data.username, userId: data.data.userId }));
+    updateProfileUI();
+    go('profile');
+  } else {
+    errorEl.textContent = '登录失败，请检查用户名和密码';
+    errorEl.style.display = 'block';
+  }
+}
+
+async function doRegister() {
+  const username = document.getElementById('reg-username').value.trim();
+  const password = document.getElementById('reg-password').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
+  const phone = document.getElementById('reg-phone').value.trim();
+  const errorEl = document.getElementById('register-error');
+  
+  if (!username || !password) {
+    errorEl.textContent = '用户名和密码不能为空';
+    errorEl.style.display = 'block';
+    return;
+  }
+  
+  if (password.length < 6) {
+    errorEl.textContent = '密码长度至少6位';
+    errorEl.style.display = 'block';
+    return;
+  }
+  
+  const data = await apiCall('/users/register', {
+    method: 'POST',
+    body: JSON.stringify({ username, password, email, phone }),
+  });
+  
+  if (data) {
+    alert('注册成功！即将跳转到登录页面');
+    go('login');
+  } else {
+    errorEl.textContent = '注册失败，用户名可能已存在';
+    errorEl.style.display = 'block';
+  }
+}
+
+function doLogout() {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(USER_KEY);
+  alert('已退出登录');
+  go('home');
+}
+
+async function updateProfileUI() {
+  const userStr = localStorage.getItem(USER_KEY);
+  if (!userStr) return;
+  
+  const user = JSON.parse(userStr);
+  const usernameEl = document.getElementById('profile-username');
+  if (usernameEl) usernameEl.textContent = user.username;
+  
+  const userData = await apiCall('/users/profile');
+  if (userData) {
+    const emailEl = document.getElementById('profile-email');
+    if (emailEl) emailEl.textContent = userData.email || '未绑定邮箱';
+  }
+}
+
 // ── Render: Home ────────────────────────────────
 async function renderHome() {
   const data = await apiCall('/products/hot');
@@ -252,7 +436,7 @@ async function renderHome() {
   el.innerHTML = data.map(p => `
     <div class="hcard" onclick="showDetail(${p.id})">
       <div class="hcard-img" style="background:linear-gradient(135deg,#e3f2fd,#bbdefb)">
-        <img src="${p.image || 'https://via.placeholder.com/400x400/0066CC/FFFFFF?text='+p.name.substring(0,10)}" alt="${p.name}" style="width:100%;height:100%;object-fit:cover;border-radius:12px;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <img src="${p.image || `https://via.placeholder.com/400x400/0066CC/FFFFFF?text=${p.name.substring(0,10)}`}" alt="${p.name}" style="width:100%;height:100%;object-fit:cover;border-radius:12px;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
         <span style="font-size:50px;display:none;width:100%;height:100%;align-items:center;justify-content:center;">${p.emoji || '📺'}</span>
         <div class="mbadge">匹配度${p.match_score}%</div>
       </div>
@@ -281,7 +465,10 @@ function renderResult() {
     <div class="rcard" onclick="showDetail(${p.id})">
       ${i===0?`<div class="bbadge">🏆 最匹配</div>`:''}
       <div class="rcard-top">
-        <div class="pimg" style="background:linear-gradient(135deg,#e3f2fd,#bbdefb)"><span style="font-size:50px">${p.emoji || '📺'}</span></div>
+        <div class="pimg" style="background:linear-gradient(135deg,#e3f2fd,#bbdefb)">
+          <img src="${p.image || `https://via.placeholder.com/400x400/0066CC/FFFFFF?text=${p.name.substring(0,10)}`}" alt="${p.name}" style="width:100%;height:100%;object-fit:cover;border-radius:12px;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+          <span style="font-size:50px;display:none;width:100%;height:100%;align-items:center;justify-content:center;">${p.emoji || '📺'}</span>
+        </div>
         <div class="pinfo">
           <span class="brandt" style="background:${i===0?'#e8eaf6;color:var(--p)':'#e8f5e9;color:#2e7d32'}">${p.brand}</span>
           <div class="pname">${p.name}</div>
@@ -490,6 +677,11 @@ document.getElementById('search-input')?.addEventListener('keypress', async (e) 
 });
 
 // ── Init ─────────────────────────────────────────
+// 检查登录状态
+const savedToken = localStorage.getItem(TOKEN_KEY);
+if (savedToken) {
+  updateProfileUI();
+}
 renderHome();
 </script>
 </body>
